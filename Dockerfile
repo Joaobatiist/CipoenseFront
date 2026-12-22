@@ -13,6 +13,10 @@ RUN npm install --force
 
 COPY . .
 
+# URL da API, embutida no build (passar via --build-arg)
+ARG EXPO_PUBLIC_API_BASE_URL
+ENV EXPO_PUBLIC_API_BASE_URL=$EXPO_PUBLIC_API_BASE_URL
+
 RUN npm run heroku-postbuild
 
 # ====================================================================

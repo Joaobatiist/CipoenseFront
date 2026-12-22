@@ -1,339 +1,126 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import { isAxiosError } from 'axios';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { jwtDecode, JwtPayload } from 'jwt-decode';
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { toast } from 'react-toastify';
-import Api from '../Config/Api';
-import { ToastContainer } from '../components/Toast';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Aparecer, Botao, BotaoIcone, Campo, Listras, Texto } from '@/components/ui';
+import { rotaInicial, ROUTES } from '@/constants/routes';
+import { BORDER_RADIUS, COLORS } from '@/constants/theme';
+import { useResponsive } from '@/hooks/useResponsive';
+import { authService } from '@/services/authService';
+import { avisar, mensagemDeErro } from '@/utils/aviso';
 
-interface CustomJwtPayload extends JwtPayload {
-  roles?: string[];
-}
+export default function LoginScreen() {
+  const { isDesktop } = useResponsive();
+  const insets = useSafeAreaInsets();
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
+  const [erros, setErros] = useState<{ email?: string; senha?: string }>({});
 
-const screenData = Dimensions.get('screen');
-const isDesktop = screenData.width >= 1024;
+  const entrar = async () => {
+    const faltando = {
+      email: email.trim() ? undefined : 'Digite seu email.',
+      senha: senha ? undefined : 'Digite sua senha.',
+    };
+    setErros(faltando);
+    if (faltando.email || faltando.senha) return;
 
-const LoginScreen = () => {
-  const [emailAluno, setEmailAluno] = useState('');
-  const [senhaAluno, setSenhaAluno] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [emailError, setEmailError] = useState(false);
-  const [senhaError, setSenhaError] = useState(false);
-
-  const handleVoltar = () => router.back();
-
-  const handleLogin = async () => {
-    // Reset errors
-    setEmailError(false);
-    setSenhaError(false);
-    
-    // Validação de campos
-    if (!emailAluno || !senhaAluno) {
-      if (!emailAluno) setEmailError(true);
-      if (!senhaAluno) setSenhaError(true);
-      
-      if (Platform.OS === 'web') {
-        toast.error('Por favor, preencha todos os campos.');
-      } else {
-        Alert.alert('Erro', 'Por favor, preencha todos os campos.');
-      }
-      return;
-    }
-
-    setLoading(true);
-
+    setCarregando(true);
     try {
-      const response = await Api.post(`/auth/login`, {
-        email: emailAluno,
-        senha: senhaAluno,
-      });
-
-      const { jwt } = response.data;
-      if (jwt) {
-        await AsyncStorage.setItem('jwtToken', jwt);
-        const decodedToken = jwtDecode<CustomJwtPayload>(jwt);
-        const userRole = decodedToken.roles?.[0];
-
-        // Mostra toast de sucesso e navega automaticamente
-        if (Platform.OS === 'web') {
-          toast.success('Login realizado com sucesso!', {
-            autoClose: 1500, // Fecha em 1.5 segundos
-          });
-          
-          // Navega após um pequeno delay para mostrar o toast
-          setTimeout(() => {
-            if (userRole === 'ATLETA') {
-              router.replace('/Atletas/Atleta');
-            } else {
-              router.replace('/administrador/dashboard');
-            }
-          }, 1000); // 1 segundo de delay
-        } else {
-          Alert.alert('Sucesso', 'Login realizado com sucesso!', [
-            {
-              text: 'OK',
-              onPress: () => {
-                if (userRole === 'ATLETA') {
-                  router.replace('/Atletas/Atleta');
-                } else {
-                  router.replace('/administrador/dashboard');
-                }
-              }
-            }
-          ]);
-        }
-      } else {
-        if (Platform.OS === 'web') {
-          toast.error('Token JWT não recebido na resposta.');
-        } else {
-          Alert.alert('Erro', 'Token JWT não recebido na resposta.');
-        }
-      }
+      const { userRole } = await authService.login({ email: email.trim(), senha });
+      router.replace(rotaInicial(userRole));
     } catch (error) {
-      if (isAxiosError(error)) {
-        if (error.response) {
-          if (error.response.status === 401) {
-            setEmailError(true);
-            setSenhaError(true);
-            if (Platform.OS === 'web') {
-              toast.error('Email ou senha incorretos.');
-            } else {
-              Alert.alert('Erro', 'Email ou senha incorretos.');
-            }
-          } else {
-            const errorMsg = `Falha no login: ${error.response.data.message || 'Erro desconhecido.'}`;
-            if (Platform.OS === 'web') {
-              toast.error(errorMsg);
-            } else {
-              Alert.alert('Erro', errorMsg);
-            }
-          }
-        } else if (error.request) {
-          if (Platform.OS === 'web') {
-            toast.error('Não foi possível conectar ao servidor.');
-          } else {
-            Alert.alert('Erro', 'Não foi possível conectar ao servidor.');
-          }
-        }
-      } else {
-        if (Platform.OS === 'web') {
-          toast.error('Ocorreu um erro inesperado.');
-        } else {
-          Alert.alert('Erro', 'Ocorreu um erro inesperado.');
-        }
-      }
+      const mensagem = mensagemDeErro(error, 'Não foi possível entrar. Tente novamente.');
+      if (isAxiosError(error) && error.response?.status === 401) setErros({ senha: mensagem });
+      avisar.erro(mensagem);
     } finally {
-      setLoading(false);
+      setCarregando(false);
     }
   };
 
-  const content = (
-    <>
-      {Platform.OS === 'web' && <ToastContainer />}
-      <ScrollView
-        contentContainerStyle={styles.mainContainer}
-        keyboardShouldPersistTaps="always"
-        onTouchStart={Keyboard.dismiss}
-        style={Platform.OS === 'web' ? styles.webScrollView : undefined}
-        showsVerticalScrollIndicator={true}
-        nestedScrollEnabled={true}
-      >
-        <View style={styles.cardContainer}> 
-          <Image
-            source={require('../../assets/images/escudo.png')}
-            style={styles.logo}
-          />
-
-          <Text style={styles.title}>Seja Bem vindo!</Text>
-
-          <TextInput
-            style={[
-              styles.input,
-              emailError && styles.inputError
-            ]}
-            placeholder="Email"
-            placeholderTextColor={emailError ? '#e74c3c' : '#999'}
-            value={emailAluno}
-            onChangeText={(text) => {
-              setEmailAluno(text);
-              setEmailError(false); // Remove erro ao digitar
-            }}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            returnKeyType="next"
-          />
-
-          <TextInput
-            style={[
-              styles.input,
-              senhaError && styles.inputError
-            ]}
-            placeholder="Senha"
-            placeholderTextColor={senhaError ? '#e74c3c' : '#999'}
-            secureTextEntry
-            value={senhaAluno}
-            onChangeText={(text) => {
-              setSenhaAluno(text);
-              setSenhaError(false); // Remove erro ao digitar
-            }}
-            returnKeyType="done"
-            onSubmitEditing={handleLogin}
-          />
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.button,
-            pressed && { opacity: 0.8 },
-            loading && { opacity: 0.5 }
-          ]}
-          onPress={handleLogin}
-          disabled={loading}
+  return (
+    <KeyboardAvoidingView style={styles.tela} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+      <ScrollView contentContainerStyle={[{ flexGrow: 1 }, isDesktop && { flexDirection: 'row' }]} keyboardShouldPersistTaps="handled">
+        <LinearGradient
+          colors={[COLORS.marinho, COLORS.azul]}
+          style={[styles.capa, isDesktop ? styles.capaDesktop : { paddingTop: insets.top + 32 }]}
         >
-          {loading ? (
-            <ActivityIndicator color="#ffffff" />
-          ) : (
-            <Text style={styles.buttonText}>Entrar</Text>
-          )}
-        </Pressable>
+          <Listras />
+          <View style={[styles.voltar, { top: insets.top + 8 }]}>
+            <BotaoIcone icone={faArrowLeft} rotulo="Voltar para o início" cor={COLORS.branco} onPress={() => router.replace(ROUTES.inicio)} />
+          </View>
+          <Aparecer>
+            <Image
+              source={require('../../assets/images/escudo-recorte.png')}
+              style={isDesktop ? { width: 260, height: 320 } : { width: 122, height: 150 }}
+              resizeMode="contain"
+              alt="Escudo da Associação Desportiva Cipoense"
+            />
+          </Aparecer>
+        </LinearGradient>
 
-        <View style={styles.signupButton}>
-          <Pressable onPress={handleVoltar}>
-            <Text style={styles.signupButtonText}>Menu</Text>
-          </Pressable>
+        <View style={[styles.formulario, isDesktop ? styles.formularioDesktop : styles.folha, { paddingBottom: insets.bottom + 32 }]}>
+          <Aparecer ordem={1} style={styles.campos}>
+            <View>
+              <Texto variante="destaque" accessibilityRole="header">
+                Seja bem-vindo
+              </Texto>
+              <Texto cor={COLORS.textoSuave}>Use o email e a senha cadastrados pelo clube.</Texto>
+            </View>
+            <Campo
+              label="Email"
+              placeholder="Email"
+              value={email}
+              onChangeText={(texto) => {
+                setEmail(texto);
+                setErros({});
+              }}
+              erro={erros.email}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              returnKeyType="next"
+            />
+            <Campo
+              label="Senha"
+              placeholder="Senha"
+              value={senha}
+              onChangeText={(texto) => {
+                setSenha(texto);
+                setErros({});
+              }}
+              erro={erros.senha}
+              secureTextEntry
+              autoComplete="current-password"
+              returnKeyType="done"
+              onSubmitEditing={entrar}
+            />
+            <Botao titulo="Entrar" onPress={entrar} carregando={carregando} />
+          </Aparecer>
         </View>
-      </View>
-    </ScrollView>
-    </>
-  );
-
-  return Platform.OS !== 'web' ? (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      {content}
+      </ScrollView>
     </KeyboardAvoidingView>
-  ) : (
-    <View style={{ flex: 1 }}>{content}</View>
   );
-};
-
+}
 
 const styles = StyleSheet.create({
-
-  mainContainer: {
+  tela: { flex: 1, backgroundColor: COLORS.branco },
+  capa: { alignItems: 'center', justifyContent: 'center', paddingBottom: 60, overflow: 'hidden' },
+  capaDesktop: { width: '46%', paddingBottom: 0, borderRightWidth: 4, borderRightColor: COLORS.dourado },
+  voltar: { position: 'absolute', left: 8, zIndex: 1 },
+  formulario: { padding: 24, backgroundColor: COLORS.branco },
+  formularioDesktop: { flex: 1, justifyContent: 'center' },
+  folha: {
     flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 10,
-    backgroundColor: '#f5f5f5',
+    marginTop: -28,
+    paddingTop: 32,
+    borderTopLeftRadius: BORDER_RADIUS.lg + 6,
+    borderTopRightRadius: BORDER_RADIUS.lg + 6,
+    borderTopWidth: 3,
+    borderTopColor: COLORS.dourado,
   },
-  
-  cardContainer: {
-    width: '100%',
-    maxWidth: Platform.select({
-      web: isDesktop ? 500 : '100%',
-      default: '100%',
-    }),
-    alignSelf: 'center',
-    padding: isDesktop ? 30 : 0,
-    borderRadius: isDesktop ? 12 : 0,
-    backgroundColor: isDesktop ? '#fff' : 'transparent',
-    
-    ...Platform.select({
-      web: isDesktop && {
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-      },
-    }),
-  },
-  
-  logo: {
-    width: '100%',
-    height: Platform.OS === 'web' ? 400 : 350, 
-    resizeMode: 'contain',
-    marginBottom: -60, // Removido ou reduzido para aproximar do título
-  },
-  
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    marginBottom: 20, // Aumentado para dar espaço entre o título e o primeiro input
-    color: '#333',
-    textAlign: 'center',
-    marginTop: 0, // Removido para garantir proximidade com a logo
-  },
-  input: {
-    width: '100%',
-    height: 50,
-    borderColor: '#1c348e',
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 15,
-    marginBottom: 15,
-    backgroundColor: '#fff',
-    fontSize: 16,
-  },
-  inputError: {
-    borderColor: '#e74c3c',
-    borderWidth: 2,
-    backgroundColor: '#ffeaea',
-  },
-  button: {
-    backgroundColor: '#1c348e',
-    width: '100%',
-    paddingVertical: 15,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#e8c020',
-    alignItems: 'center',
-    marginTop: 5,
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  signupButton: {
-    flexDirection: isDesktop ? 'row' : 'column',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    marginTop: 25,
-    gap: 20,
-  },
-  signupButtonText: {
-    color: '#1c348e',
-    fontSize: 16,
-    fontWeight: 'bold',
-    textDecorationLine: 'underline',
-  },
-   webScrollView: {
-    ...Platform.select({
-      web: {
-        height: '100vh',
-        overflowY: 'auto' as any,
-      },
-    }),
-  } as any,
-  container: {
-    paddingBottom: 22,
-    alignItems: 'center',
-  },
+  campos: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 20 },
 });
-
-export default LoginScreen;

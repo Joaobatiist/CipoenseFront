@@ -1,50 +1,82 @@
-# Welcome to your Expo app 👋
+# Cipoense: front-end
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App da Associação Desportiva Cipoense, para organizar os atletas, os treinos e o desempenho da base. Um só código para web, Android e iOS.
 
-## Get started
+Ele depende da API do [Cipoense-Back-end](https://github.com/Joaobatiist/Cipoense-Back-end).
 
-1. Install dependencies
+## Tecnologias
 
-   ```bash
-   npm install
-   ```
+Expo 54, React Native 0.81, React 19, expo-router, TypeScript e axios.
 
-2. Start the app
+## Telas
 
-   ```bash
-   npx expo start
-   ```
+| Tela | Quem usa |
+|---|---|
+| Agenda e comunicados | supervisor, coordenador e técnico |
+| Lista de presença | supervisor, coordenador e técnico |
+| Avaliação, relatórios e análise da IA | supervisor, coordenador e técnico |
+| Lista e cadastro de atletas | supervisor e coordenador |
+| Lista e cadastro de funcionários | supervisor e coordenador |
+| Documentos e estoque | supervisor e coordenador |
+| Início e perfil do atleta | atleta |
 
-In the output, you'll find options to open the app in a
+O menu muda conforme o cargo. Quem decide o que cada um pode ver é o back-end; esconder no app é só para facilitar o uso.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Rodar
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Precisa do Node 22.
 
-## Get a fresh project
+1. `npm ci`
+2. Copie `.env.example` para `.env` e coloque o endereço do back-end em `EXPO_PUBLIC_API_BASE_URL`. No celular use o IP do computador, não `localhost`.
+3. Suba o back-end.
+4. `npm run web` (ou `npm start` para escolher a plataforma). Mudou o `.env`? Reinicie com `npx expo start --clear`.
 
-When you're ready, run:
+Na web, o endereço do front precisa estar em `CORS_ALLOWED_ORIGINS` no back-end. `localhost:8080` e `localhost:8081` já estão.
 
-```bash
-npm run reset-project
+Antes de subir uma alteração: `npx tsc --noEmit` e `npm run lint`.
+
+O `.env` não vai para o git. Tudo que começa com `EXPO_PUBLIC_` fica visível para quem usa o app, então nunca coloque senha ou chave ali.
+
+### Publicar a web
+
+`npm run build` gera o site em `web-build`. Com Docker, passe o endereço da API na hora de montar:
+
+```
+docker build --build-arg EXPO_PUBLIC_API_BASE_URL=https://sua-api.com -t cipoense-front .
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Pastas (`src`)
 
-## Learn more
+| Pasta | O que tem |
+|---|---|
+| `app` | Telas. O caminho do arquivo é a rota: `app/tarefas/documentos.tsx` abre em `/tarefas/documentos` |
+| `components/ui` | Peças básicas do visual: botão, campo, janela, seletor, avisos, cartões, rolagem |
+| `components/layout` | Menu e moldura das telas (lateral no computador, barra embaixo no celular) |
+| `components` | Partes de tela reaproveitadas, por assunto |
+| `hooks` | Estado e regras de cada tela |
+| `services` | Chamadas à API, um arquivo por assunto |
+| `types` | Formatos que a API envia e recebe |
+| `constants` | Rotas, menu, tema (cores e fontes), tamanhos de tela, posições e subdivisões |
+| `utils` | Avisos, datas, arquivos |
 
-To learn more about developing your project with Expo, look at the following resources:
+O caminho é sempre o mesmo: tela → hook → service → `services/api.ts`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Visual
 
-## Join the community
+- Cores do escudo: azul-marinho, azul e dourado. Fontes: Barlow e Barlow Condensed. Tudo em `constants/theme.ts`.
+- Celular até 699 px, tablet de 700 a 1023 e computador a partir de 1024 (`constants/breakpoints.ts`).
+- As animações de entrada respeitam a opção "reduzir movimento" do aparelho.
 
-Join our community of developers creating universal apps.
+## Regras
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Toda chamada passa por `services/api.ts`, que envia o token. Resposta 401 encerra a sessão e volta ao login. Resposta 403 só mostra a mensagem.
+- Mensagens na tela: `utils/aviso.ts`. Confirmação antes de excluir: `confirmar`, no mesmo arquivo.
+- Quem está logado e o cargo: `hooks/useAuth.ts`.
+- Fotos e PDFs exigem o token: use `FotoAtleta` ou `arquivoService.baixar`, nunca a URL direto.
+
+### Para criar uma tela
+
+1. Crie o arquivo em `app/`, em minúsculas e com hífen.
+2. Inclua o caminho em `constants/routes.ts`. Se o técnico não puder abrir, inclua também em `ROTAS_GESTAO`.
+3. Se ela for para o menu, inclua em `constants/menu.ts`.
+4. Monte com `Tela` ou `TelaLista` e as peças de `components/ui`. Cores e fontes vêm de `constants/theme.ts`.

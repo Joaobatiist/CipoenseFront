@@ -1,42 +1,41 @@
-import { UserRole } from '../types';
+import { UserRole } from '@/types/authTypes';
 
+/** Cada rota é um arquivo em src/app: renomeou lá, atualize aqui. */
 export const ROUTES = {
-  auth: {
-    index: '/' as const,
-    login: '/login' as const,
+  inicio: '/',
+  login: '/login',
+  atleta: {
+    inicio: '/atletas/atleta',
+    perfil: '/atletas/perfil',
   },
-  athlete: {
-    home: '/atletas/atleta' as const,
-    profile: '/atletas/perfil' as const,
+  dashboard: '/administrador/dashboard',
+  cadastro: {
+    atleta: '/cadastro/atleta',
+    funcionario: '/cadastro/funcionario',
   },
-  staff: {
-    technician: '/funcionarios/tecnico' as const,
-  },
-  admin: {
-    coordinator: '/administrador/coordenador' as const,
-    supervisor: '/administrador/supervisor' as const,
-  },
-  register: {
-    athlete: '/cadastro/atleta' as const,
-    employee: '/cadastro/funcionario' as const,
-    employeeCoordinator: '/cadastro/funcionario-coordenador' as const,
-  },
-  tasks: {
-    aiAnalysis: '/tarefas/analise-ia' as const,
-    communication: '/tarefas/comunicado' as const,
-    inventory: '/tarefas/controle-estoque' as const,
-    lineup: '/tarefas/escalacao' as const,
-    generalEvaluation: '/tarefas/avaliacao-geral' as const,
-    athletesList: '/tarefas/lista-atletas' as const,
-    attendance: '/tarefas/lista-presenca' as const,
-    employeesList: '/tarefas/lista-funcionarios' as const,
-    reports: '/tarefas/relatorios' as const,
+  tarefas: {
+    analiseIa: '/tarefas/analise-ia',
+    avaliacaoGeral: '/tarefas/avaliacao-geral',
+    controleEstoque: '/tarefas/controle-estoque',
+    documentos: '/tarefas/documentos',
+    listaAtletas: '/tarefas/lista-atletas',
+    listaFuncionarios: '/tarefas/lista-funcionarios',
+    listaPresenca: '/tarefas/lista-presenca',
+    realizarRelatorios: '/tarefas/realizar-relatorios',
   },
 } as const;
 
-export const ROLE_ROUTES: Record<UserRole, string> = {
-  ATLETA: ROUTES.athlete.home,
-  TECNICO: ROUTES.staff.technician,
-  COORDENADOR: ROUTES.admin.coordinator,
-  SUPERVISOR: ROUTES.admin.supervisor,
-};
+export const GESTAO: UserRole[] = ['SUPERVISOR', 'COORDENADOR'];
+export const EQUIPE: UserRole[] = [...GESTAO, 'TECNICO'];
+
+/** Telas que o técnico não abre. O menu e o RotaProtegida usam esta lista. */
+export const ROTAS_GESTAO: string[] = [
+  ROUTES.cadastro.atleta,
+  ROUTES.cadastro.funcionario,
+  ROUTES.tarefas.controleEstoque,
+  ROUTES.tarefas.documentos,
+  ROUTES.tarefas.listaAtletas,
+  ROUTES.tarefas.listaFuncionarios,
+];
+
+export const rotaInicial = (role: UserRole) => (role === 'ATLETA' ? ROUTES.atleta.inicio : ROUTES.dashboard);

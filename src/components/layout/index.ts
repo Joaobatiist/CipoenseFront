@@ -1,2 +1,1 @@
-export { Header } from './Header';
-export { Sidebar } from './Sidebar';
+export { Tela, TelaLista } from './Tela';

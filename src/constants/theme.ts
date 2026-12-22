@@ -1,69 +1,39 @@
+/** Cores tiradas do escudo. Dourado nunca é cor de texto sobre branco: não dá leitura. */
 export const COLORS = {
-  primary: {
-    main: '#1c348e',
-    light: '#4d5db5',
-    dark: '#0f1a4c',
-  },
-  secondary: {
-    main: '#e5c228',
-    light: '#f0d966',
-    dark: '#b8971c',
-  },
-  background: {
-    primary: '#f0f0f0',
-    secondary: '#fff',
-    card: '#fff',
-  },
-  text: {
-    primary: '#333',
-    secondary: '#666',
-    disabled: '#999',
-  },
-  status: {
-    success: '#28a745',
-    warning: '#ffc107',
-    error: '#dc3545',
-    info: '#17a2b8',
-  },
-  border: {
-    light: '#ddd',
-    medium: '#ccc',
-    dark: '#bbb',
-  },
+  marinho: '#081850',
+  azul: '#183090',
+  azulVivo: '#2A49C0',
+  azulSuave: '#E8ECFA',
+  dourado: '#E8C41C',
+  douradoSuave: '#FCF5D3',
+  douradoTexto: '#7A5C00',
+
+  fundo: '#F3F5FA',
+  branco: '#FFFFFF',
+  borda: '#DCE1EE',
+  bordaCampo: '#8790AC',
+
+  texto: '#111A3A',
+  textoSuave: '#56607F',
+  textoNoEscuro: '#C6D0F2',
+
+  sucesso: '#137A45',
+  sucessoSuave: '#E2F4EA',
+  perigo: '#BE2536',
+  perigoSuave: '#FCE8EA',
 } as const;
 
-export const SPACING = {
-  xs: 4,
-  sm: 8,
-  md: 16,
-  lg: 24,
-  xl: 32,
-  xxl: 48,
+export const FONTES = {
+  titulo: 'BarlowCondensed_700Bold',
+  subtitulo: 'BarlowCondensed_600SemiBold',
+  corpo: 'Barlow_400Regular',
+  media: 'Barlow_500Medium',
+  forte: 'Barlow_600SemiBold',
 } as const;
 
-export const TYPOGRAPHY = {
-  sizes: {
-    xs: 12,
-    sm: 14,
-    md: 16,
-    lg: 18,
-    xl: 20,
-    xxl: 24,
-    xxxl: 32,
-  },
-  weights: {
-    light: '300',
-    regular: '400',
-    medium: '500',
-    semibold: '600',
-    bold: '700',
-  },
-} as const;
+export const SPACING = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
 
-export const BORDER_RADIUS = {
-  sm: 4,
-  md: 8,
-  lg: 12,
-  xl: 16,
-  round: 999,
-} as const;
+export const BORDER_RADIUS = { sm: 8, md: 12, lg: 18, round: 999 } as const;
+
+/** Largura máxima do conteúdo em telas grandes. */
+export const LARGURA_CONTEUDO = 1160;

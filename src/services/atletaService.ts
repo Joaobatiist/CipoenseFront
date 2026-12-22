@@ -1,82 +1,39 @@
+import { AtletaProfile, AtletaResumo, AtletaUpdate, DocumentoAtleta } from '@/types/atletaTypes';
+import { ArquivoMobile, montarUpload } from '@/utils/arquivo';
+import { api, UPLOAD } from './api';
 
-import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AtletaProfileDto, AtletaUpdateDto, API_URL } from '../types/atletasTypes';
-
-// Função utilitária para obter headers de autenticação
-const getAuthHeaders = async () => {
-    const token = await AsyncStorage.getItem('jwtToken');
-    if (!token) {
-        throw new Error('Token de autenticação não encontrado.');
-    }
-    return { Authorization: `Bearer ${token}` };
-};
-
+/** Atletas na visão da equipe. O próprio atleta usa perfilService. */
 export const atletaService = {
-    /** 1. Busca a lista completa de atletas */
-    fetchAtletas: async (): Promise<AtletaProfileDto[]> => {
-        const headers = await getAuthHeaders();
-        const response = await axios.get<AtletaProfileDto[]>(`${API_URL}/api/supervisor/atletas`, { headers });
-        console.log(response.data);
-        return response.data;
-        
-    },
+  cadastrar: async (dados: object): Promise<void> => {
+    await api.post('/api/cadastro', dados);
+  },
 
-    /** 2. Salva as edições do perfil de um atleta */
-    updateAtleta: async (atletaId: string, updateDTO: AtletaUpdateDto): Promise<void> => {
-        const headers = await getAuthHeaders();
-        // Garante que a data está no formato esperado pelo backend (AAAA-MM-DD)
-        const formattedDTO = {
-            ...updateDTO,
-            dataNascimento: updateDTO.dataNascimento?.split('T')[0] || updateDTO.dataNascimento,
-        };
-        await axios.put(
-            `${API_URL}/api/supervisor/atletas/${atletaId}`,
-            formattedDTO,
-            { headers }
-        );
-    },
+  fetchAtletas: async (): Promise<AtletaProfile[]> =>
+    (await api.get<AtletaProfile[]>('/api/supervisor/atletas')).data,
 
-    /** 3. Exclui um atleta */
-    deleteAtleta: async (atletaId: string): Promise<void> => {
-        const headers = await getAuthHeaders();
-        await axios.delete(`${API_URL}/api/supervisor/atletas/deletar/${atletaId}`, { headers });
-    },
+  /** Igual à lista, mais a foto. */
+  fetchAtletaById: async (id: string): Promise<AtletaProfile> =>
+    (await api.get<AtletaProfile>(`/api/supervisor/atletas/${id}`)).data,
 
-    /** 4. Envia um novo PDF */
-    // O tipo 'file' foi simplificado no service, o tratamento de File/DocumentPicker é feito no hook.
-    uploadPdf: async (atletaId: string, file: File | { uri: string, name: string, type: string }): Promise<{ documentoPdfBase64: string, documentoPdfContentType: string }> => {
-        const headers = await getAuthHeaders();
-        const formData = new FormData();
-        
-        if (typeof file === 'object' && 'uri' in file) {
-             // Mobile (RN)
-             formData.append('file', file as any);
-        } else {
-             // Web
-             formData.append('file', file as File);
-        }
+  updateAtleta: async (id: string, dados: AtletaUpdate): Promise<void> => {
+    await api.put(`/api/supervisor/atletas/${id}`, dados);
+  },
 
-        const response = await axios.post<string>(
-            `${API_URL}/api/supervisor/atletas/${atletaId}/documento-pdf`,
-            formData,
-            {
-                headers: {
-                    ...headers,
-                    'Content-Type': 'multipart/form-data',
-                },
-            }
-        );
-        
-        return {
-            documentoPdfBase64: response.data,
-            documentoPdfContentType: "application/pdf"
-        };
-    },
+  /** Não apaga o histórico: o atleta sai das listas e perde o acesso. */
+  inativarAtleta: async (id: string): Promise<void> => {
+    await api.delete(`/api/supervisor/atletas/deletar/${id}`);
+  },
 
-    /** 5. Remove o PDF principal */
-    deleteMainPdf: async (atletaId: string): Promise<void> => {
-        const headers = await getAuthHeaders();
-        await axios.delete(`${API_URL}/api/supervisor/atletas/${atletaId}/documento-pdf`, { headers });
-    },
+  uploadPdf: async (id: string, arquivo: File | ArquivoMobile): Promise<DocumentoAtleta> =>
+    (await api.post<DocumentoAtleta>(`/api/supervisor/atletas/${id}/documento-pdf`, montarUpload(arquivo), UPLOAD)).data,
+
+  deleteMainPdf: async (id: string): Promise<void> => {
+    await api.delete(`/api/supervisor/atletas/${id}/documento-pdf`);
+  },
+
+  fetchResumo: async (): Promise<AtletaResumo[]> => (await api.get<AtletaResumo[]>('/api/atletas/listagem')).data,
+
+  fetchSubdivisoes: async (): Promise<string[]> => (await api.get<string[]>('/api/atletas/subdivisoes')).data,
+
+  fetchPosicoes: async (): Promise<string[]> => (await api.get<string[]>('/api/atletas/posicoes')).data,
 };

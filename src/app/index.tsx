@@ -1,337 +1,101 @@
-import { ToastContainer } from '@/components/Toast';
-import { router } from 'expo-router';
+import { faCalendarAlt, faChartLine, faComments, faUsers } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Redirect, router } from 'expo-router';
 import React from 'react';
-import {
-  Platform,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-  useWindowDimensions
-} from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Aparecer, Botao, Listras, Texto } from '@/components/ui';
+import { rotaInicial, ROUTES } from '@/constants/routes';
+import { COLORS, LARGURA_CONTEUDO } from '@/constants/theme';
+import { useAuth } from '@/hooks/useAuth';
+import { useResponsive } from '@/hooks/useResponsive';
 
-// --- Componente Principal da Tela ---
-const WelcomeScreen: React.FC = () => {
-  const { width } = useWindowDimensions();
+const RECURSOS = [
+  { icone: faUsers, titulo: 'Elenco completo', texto: 'Ficha, documentos e foto de cada atleta, da Sub-4 à Sub-18.' },
+  { icone: faCalendarAlt, titulo: 'Agenda do time', texto: 'Treinos por categoria e lista de presença no mesmo lugar.' },
+  { icone: faChartLine, titulo: 'Desempenho', texto: 'Avaliações técnicas e táticas com análise para cada atleta.' },
+  { icone: faComments, titulo: 'Comunicados', texto: 'Recados da equipe direto para quem precisa receber.' },
+];
 
-  // Evita layout incorreto na primeira renderização
-  if (width === 0) {
-    return <View style={{ flex: 1, backgroundColor: '#F0F4F8' }} />;
-  }
+export default function InicioScreen() {
+  const { isCelular, isDesktop } = useResponsive();
+  const insets = useSafeAreaInsets();
+  const { userRole } = useAuth();
 
-  // Calcula quantas colunas mostrar baseado na largura
-  const getColumns = () => {
-    if (width >= 1280) return 4; // Desktop grande
-    if (width >= 900) return 3;  // Tablet/Notebook
-    if (width >= 600) return 2;  // Celular grande
-    return 1;                    // Celular pequeno
-  };
-
-  const columns = getColumns();
-  const cardWidth = width >= 768
-    ? (Math.min(1200, width) - 48 - (columns - 1) * 16) / columns
-    : (width - 48 - (columns - 1) * 16) / columns;
-
-  // Função para navegar para a tela de login
-  const goToLogin = () => {
-    router.push("/login");
-  };
+  // Quem já entrou não precisa passar pela apresentação de novo
+  if (userRole) return <Redirect href={rotaInicial(userRole)} />;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView
-        contentContainerStyle={styles.container}
-        style={styles.webScrollView}
-        showsVerticalScrollIndicator={Platform.OS !== 'web'}
+    <ScrollView style={{ flex: 1, backgroundColor: COLORS.fundo }}>
+      <LinearGradient
+        colors={[COLORS.marinho, COLORS.azul]}
+        style={[styles.capa, { paddingTop: insets.top + (isCelular ? 40 : 72), paddingBottom: isCelular ? 40 : 72 }]}
       >
-
-        {/* Seção Principal (Herói) */}
-        <View style={styles.heroSection}>
-          <Text style={styles.title}>Evolution</Text>
-          <Text style={styles.subtitle}>Gestão Esportiva Inteligente</Text>
-
-          <TouchableOpacity
-            style={styles.ctaButton}
-            onPress={goToLogin}
-            {...(Platform.OS === 'web' && {
-              cursor: 'pointer' as any,
-              activeOpacity: 0.8,
-            })}
-          >
-            <Text style={styles.ctaButtonText}>Começar Agora</Text>
-          </TouchableOpacity>
+        <Listras />
+        <View style={[styles.capaConteudo, isDesktop && styles.capaDesktop]}>
+          <Aparecer>
+            <Image
+              source={require('../../assets/images/escudo-recorte.png')}
+              style={isDesktop ? { width: 280, height: 344 } : { width: 156, height: 192 }}
+              resizeMode="contain"
+              alt="Escudo da Associação Desportiva Cipoense"
+            />
+          </Aparecer>
+          <Aparecer ordem={2} style={isDesktop ? styles.textoDesktop : styles.textoCelular}>
+            <Texto
+              accessibilityRole="header"
+              variante="destaque"
+              cor={COLORS.branco}
+              style={[{ textAlign: isDesktop ? 'left' : 'center' }, isDesktop && { fontSize: 68, lineHeight: 68 }]}
+            >
+              O futebol do Cipoense, organizado.
+            </Texto>
+            <Texto cor={COLORS.textoNoEscuro} style={{ fontSize: 18, lineHeight: 27, textAlign: isDesktop ? 'left' : 'center' }}>
+              Evolution reúne atletas, treinos, presença e desempenho da base em um só aplicativo.
+            </Texto>
+            <Botao
+              titulo="Entrar na minha conta"
+              variante="dourado"
+              onPress={() => router.push(ROUTES.login)}
+              style={isCelular ? { alignSelf: 'stretch' } : { alignSelf: isDesktop ? 'flex-start' : 'center' }}
+            />
+          </Aparecer>
         </View>
+      </LinearGradient>
+      <View style={styles.filete} />
 
-        {/* Conteúdo principal */}
-        <View style={[styles.contentWrapper, width >= 400 && styles.contentWrapperLarge]}>
-          <Text style={styles.sectionTitle}>Funcionalidades</Text>
-
-          <View style={styles.gridContainer}>
-            {/* --- Card 1 --- */}
-            <View
-              style={[
-                styles.featureCard,
-                { width: cardWidth },
-                width >= 1024 && styles.largeScreenCard
-              ]}
-            >
-              <View style={styles.iconContainer}>
-                <Text style={styles.icon}>👥</Text>
-              </View>
-              <Text
-                style={[
-                  styles.featureTitle,
-                  width >= 1024 && styles.largeFeatureTitle
-                ]}
-              >
-                Elenco Completo
-              </Text>
-              <Text
-                style={[
-                  styles.featureText,
-                  width >= 1024 && styles.largeFeatureText
-                ]}
-              >
-                Gerencie perfis, estatísticas e o desenvolvimento de cada atleta.
-              </Text>
+      <View style={[styles.recursos, { paddingBottom: insets.bottom + 40 }]}>
+        {RECURSOS.map(({ icone, titulo, texto }, i) => (
+          <Aparecer key={titulo} ordem={i + 3} style={[styles.recurso, isCelular ? styles.recursoCelular : { width: isDesktop ? '25%' : '50%' }]}>
+            <FontAwesomeIcon icon={icone} size={24} color={COLORS.azul} />
+            <View style={isCelular && { flex: 1 }}>
+              <Texto variante="secao">{titulo}</Texto>
+              <Texto cor={COLORS.textoSuave}>{texto}</Texto>
             </View>
-
-            {/* --- Card 2 --- */}
-            <View
-              style={[
-                styles.featureCard,
-                { width: cardWidth },
-                width >= 1024 && styles.largeScreenCard
-              ]}
-            >
-              <View style={styles.iconContainer}>
-                <Text style={styles.icon}>📊</Text>
-              </View>
-              <Text
-                style={[
-                  styles.featureTitle,
-                  width >= 1024 && styles.largeFeatureTitle
-                ]}
-              >
-                Análise de Desempenho
-              </Text>
-              <Text
-                style={[
-                  styles.featureText,
-                  width >= 1024 && styles.largeFeatureText
-                ]}
-              >
-                Use métricas e relatórios técnicos para tomar decisões táticas mais inteligentes.
-              </Text>
-            </View>
-
-            {/* --- Card 3 --- */}
-            <View
-              style={[
-                styles.featureCard,
-                { width: cardWidth },
-                width >= 1024 && styles.largeScreenCard
-              ]}
-            >
-              <View style={styles.iconContainer}>
-                <Text style={styles.icon}>📅</Text>
-              </View>
-              <Text
-                style={[
-                  styles.featureTitle,
-                  width >= 1024 && styles.largeFeatureTitle
-                ]}
-              >
-                Agenda do Time
-              </Text>
-              <Text
-                style={[
-                  styles.featureText,
-                  width >= 1024 && styles.largeFeatureText
-                ]}
-              >
-                Organize treinos, jogos e eventos em um calendário centralizado e prático.
-              </Text>
-            </View>
-
-            {/* --- Card 4 --- */}
-            <View
-              style={[
-                styles.featureCard,
-                { width: cardWidth },
-                width >= 1024 && styles.largeScreenCard
-              ]}
-            >
-              <View style={styles.iconContainer}>
-                <Text style={styles.icon}>💬</Text>
-              </View>
-              <Text
-                style={[
-                  styles.featureTitle,
-                  width >= 1024 && styles.largeFeatureTitle
-                ]}
-              >
-                Comunicação Interna
-              </Text>
-              <Text
-                style={[
-                  styles.featureText,
-                  width >= 1024 && styles.largeFeatureText
-                ]}
-              >
-                Envie comunicados e mantenha toda a equipe alinhada de forma eficiente.
-              </Text>
-            </View>
-          </View>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-};
-
-// --- Estilos ---
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F0F4F8',
-  },
-  webScrollView: {
-    ...Platform.select({
-      web: {
-        height: '100vh',
-        overflowY: 'auto' as any,
-      },
-    }),
-  } as any,
-  container: {
-    paddingBottom: 32,
-    alignItems: 'center',
-  },
-  contentWrapper: {
-    width: '100%',
-    maxWidth: 1200,
-    alignItems: 'center',
-    alignSelf: 'center',
-    paddingHorizontal: 16,
-  },
-  contentWrapperLarge: {
-    paddingHorizontal: 32,
-  },
-  heroSection: {
-    backgroundColor: '#0A2463',
-    width: '100%',
-    alignItems: 'center',
-    paddingVertical: 50,
-    paddingHorizontal: 24,
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
-  },
-  title: {
-    fontSize: 44,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-  subtitle: {
-    fontSize: 20,
-    color: '#FFD60A',
-    marginTop: 8,
-    marginBottom: 24,
-  },
-  ctaButton: {
-    backgroundColor: '#FFD60A',
-    paddingVertical: 14,
-    paddingHorizontal: 44,
-    borderRadius: 30,
-    marginTop: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 5,
-    elevation: 8,
-  },
-  ctaButtonText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#0A2463',
-  },
-  sectionTitle: {
-    fontSize: 26,
-    textAlign: 'center',
-    fontWeight: 'bold',
-    color: '#0A2463',
-    marginTop: 40,
-    marginBottom: 20,
-    width: '100%',
-  },
-  gridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-     gap: 12,
-    justifyContent: 'space-between',
-    width: '100%',
-  },
-  featureCard: {
-    backgroundColor: '#FFFFFF',
-    padding: 16,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 3,
-    marginBottom: 16,
-    alignItems: 'center',
-    minHeight: 200,
-    flexGrow: 1,
-    gap: 12,
-    flexBasis: '45%',
-  },
-  iconContainer: {
-    marginBottom: 12,
-    backgroundColor: '#E3F2FD',
-    borderRadius: 50,
-    width: 60,
-    height: 60,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  icon: {
-    fontSize: 28,
-  },
-  featureTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#0A2463',
-    marginBottom: 8,
-  },
-  featureText: {
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: '#555',
-  },
-  // --- Ajustes para Desktop ---
-  largeScreenCard: {
-    padding: 24,
-    minHeight: 220,
-  },
-  largeFeatureTitle: {
-    fontSize: 20,
-  },
-  largeFeatureText: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
-});
-
-export default function App() {
-  return (
-    <>
-      <ToastContainer />
-      <WelcomeScreen />
-    </>
+          </Aparecer>
+        ))}
+      </View>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  capa: { paddingHorizontal: 24, overflow: 'hidden' },
+  capaConteudo: { width: '100%', maxWidth: LARGURA_CONTEUDO, alignSelf: 'center', alignItems: 'center', gap: 28 },
+  capaDesktop: { flexDirection: 'row', gap: 72, justifyContent: 'center' },
+  textoDesktop: { flex: 1, maxWidth: 620, gap: 22 },
+  textoCelular: { gap: 18, maxWidth: 480, width: '100%' },
+  filete: { height: 4, backgroundColor: COLORS.dourado },
+  recursos: {
+    width: '100%',
+    maxWidth: LARGURA_CONTEUDO,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingTop: 28,
+    paddingHorizontal: 8,
+  },
+  recurso: { padding: 16, gap: 12 },
+  recursoCelular: { width: '100%', flexDirection: 'row', gap: 16 },
+});
